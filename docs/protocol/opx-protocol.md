@@ -8,13 +8,14 @@ Constants and structures for C are in
 **Status: 0.1, for trying out.** Until 1.0 anything may still change, and the
 base address stays open until it has been measured on a real console. No hardware
 exists yet. All of it is a design choice of this project unless marked otherwise.
-Section 13 lists what changed since the draft in Phase 1.
+Section 14 lists what changed since the draft in Phase 1.
 
 ## 1. Principles
 
 - The N64 polls. One DMA per frame brings the complete state of every device.
 - A read is always one consistent moment, never half old and half new.
 - OPX says what a device really has. Nothing is invented.
+- A game that knows nothing of OPX gets a normal N64 controller (section 12).
 - New versions add. They never change or remove (section 10).
 - Values are big-endian. Registers are 32 bits and accessed as whole words.
 
@@ -180,7 +181,8 @@ index the pressure byte is 0, even while the button is held. `libopx` returns
 | 18 | u16 | Feedback it accepts, from bit 0: large motor, small motor, trigger motors, constant force, spring, damper, friction, adaptive triggers, periodic effect |
 | 20 | u16 | Steering range in degrees, 0 if unknown |
 | 22 | u16 | Measured time between reports, in 0.1 ms, 0 if unknown |
-| 24 | | Reserved, 0 |
+| 24 | u8 | N64 controller port this device also plays as (section 12): 1 to 4, or 0 for none |
+| 25 | | Reserved, 0 |
 | 64 | char x 32 | Name, padded with zeros |
 | 96 | | Reserved, 0 |
 | 126 | u16 | Connection count again |
@@ -261,11 +263,64 @@ sooner, and it shares its line with other hardware.
 - A helper that fills a libdragon `joypad_inputs_t` from OPX would let a game
   support ordinary pads with almost no change.
 
-## 12. Open questions
+## 12. Games that do not use OPX
+
+Commercial games, and homebrew without OPX support, read the four controller
+sockets and nothing else. For them OPX does the translation itself: it plays the
+part of a standard N64 controller and sends what the modern one does, in N64
+terms. The game needs no patch and no driver, and cannot tell the difference.
+
+**It is always on.** OPX does not wait to find out whether a game uses it. Each
+device that is assigned to a port answers there from power-up on, whether OPX is
+locked or unlocked, before, during and after a game that uses the window. There
+is no switch that a game could leave in the wrong position, so a crash, a reset
+or another cartridge always ends in a working controller.
+
+**A game that uses OPX** reads the window and ignores the ports whose devices it
+has. Byte 24 of the device information names the port, so that one player is not
+counted twice. Several devices may name the same port. A game may also mix: an
+original controller in port 1 and an OPX device for player 2.
+
+**What OPX sends.** The answers of a standard controller: 14 buttons and the
+stick. This is the default for a gamepad; the player can change it, and OPX
+remembers it for each controller:
+
+| N64 | From |
+|---|---|
+| A, B | South, West |
+| Z | Left trigger |
+| L | Left shoulder |
+| R | Right shoulder or right trigger |
+| Start | Start |
+| D-pad | D-pad |
+| C up, down, left, right | Right stick; North and East are also C up and C down |
+| Stick | Left stick. Full tilt is about 80, as on an original controller, not the 127 the format could hold |
+
+- Pressure and analog triggers become on or off here. The format has no room for
+  more.
+- An unassigned port, or one whose device is unplugged, does not answer, as with
+  an empty socket.
+- OPX should also answer as a Rumble Pak when the device has motors, and pass
+  the rumble on. A Controller Pak is not planned for the first version.
+
+**Hardware consequence.** The expansion port cannot carry this. Its one
+controller-style line, EXTJOY, is channel 5, which belongs to the cartridge's
+save chip; the four sockets' lines are not on the connector (see the
+[pinout](../electrical/expansion-port-reference.md)). So OPX needs a short lead
+from the unit to each controller socket it plays as: one for one player, up to
+four. The leads only carry the N64 controller signal. Everything else stays on
+the expansion port, and original controllers work in the other sockets.
+
+In an emulator there is nothing to plug in: the emulator's own controller input
+is the translation, and the host fills in byte 24.
+
+## 13. Open questions
 
 1. The final base address, once it has been measured on a console.
 2. The adaptive trigger modes, after trying a DualSense.
-3. Whether a wheel's effects need more than the fields in section 8, after trying
+3. Whether the leads to the controller sockets are fixed or can be unplugged, and
+   how many come with the unit.
+4. Whether a wheel's effects need more than the fields in section 8, after trying
    a wheel.
 
 Settled for this version, and open to change after use:
@@ -276,7 +331,7 @@ Settled for this version, and open to change after use:
 - **Which player is which.** OPX fills the lowest free slot. Slots are not
   players: the game assigns those.
 
-## 13. Changes since the draft
+## 14. Changes since the draft
 
 | Change | Why |
 |---|---|
@@ -284,5 +339,6 @@ Settled for this version, and open to change after use:
 | The connection count is repeated at the end of a device information record | That area has no latch, so a game could read half of one device and half of the next |
 | The event queue is left out | Nothing needs it yet |
 | "Light" is out of the feedback list, "periodic effect" is in | The record had no field for a light, and had fields for the periodic effect that no bit announced |
+| Section 12, and byte 24 of the device information | A game without OPX support must get a normal controller, without being changed |
 | Record type 6 has a layout | Controllers OPX does not know would have had none |
 | Error codes, limits and what each write does in odd cases are written down | Two implementations have to agree on them |

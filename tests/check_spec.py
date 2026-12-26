@@ -40,7 +40,7 @@ FIELDS = {
     "opx_record_t": ("**Gamepad", "- **Keyboard", ["type", "flags", "connection", "pad.buttons", "pad.lx", "pad.lt", "pad.steer", "pad.accel",
                      "pad.gear", "pad.hat", "pad.pressure", "pad.gyro", "report_time", "report_count", "reserved"]),
     "opx_info_t": ("## 7.", "## 8.", ["type", "link", "connection", "vendor", "buttons", "axes", "pressure", "pressure_bits", "axis_bits",
-                   "feedback", "steer_range", "interval", "reserved0", "name", "reserved1", "connection_end"]),
+                   "feedback", "steer_range", "interval", "port", "reserved0", "name", "reserved1", "connection_end"]),
     "opx_feedback_t": ("## 8.", "## 9.", ["large", "trigger_left", "force", "spring_center", "spring", "adaptive_mode", "adaptive",
                        "periodic", "periodic_rate", "reserved"]),
 }

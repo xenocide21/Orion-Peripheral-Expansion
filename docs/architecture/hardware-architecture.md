@@ -15,6 +15,7 @@ flowchart LR
   PWR --> MCU
   PWR --> FPGA
   FPGA -.->|"open drain, optional"| INT["/INT"]
+  MCU -->|"leads, 1 to 4"| JOY["Controller sockets<br/>as normal N64 controllers"]
 ```
 
 ## 2. Who does what
@@ -23,7 +24,7 @@ flowchart LR
 |---|---|---|
 | Bus switches | Keep OPX off the bus until it is powered and configured | |
 | FPGA | Answers the N64 in time, holds complete snapshots, takes commands, counts time | Knows nothing about controllers |
-| Microcontroller | USB, Bluetooth, pairing, turning each device's report into the OPX format, effects, updates | Never has to meet bus timing |
+| Microcontroller | USB, Bluetooth, pairing, turning each device's report into the OPX format and into a normal N64 controller on the [leads](../protocol/opx-protocol.md#12-games-that-do-not-use-opx), effects, updates | Never has to meet the parallel bus's timing |
 | N64 | Reads one snapshot per frame, sends feedback targets | Never sees USB or Bluetooth |
 
 This is the 64DD's split of ASIC and microcontroller, and also NetCart's split
@@ -31,7 +32,7 @@ of FPGA and ESP32.
 
 ## 3. Rules on the bus
 
-1. **Silent by default.** OPX drives nothing until a game has written the unlock
+1. **Silent by default.** On the expansion port OPX drives nothing until a game has written the unlock
    key, so no existing game can be disturbed.
 2. **Own window only.** It drives AD only while /RD is low and the latched
    address is inside its window.
@@ -44,7 +45,8 @@ of FPGA and ESP32.
 ## 4. Power
 
 - **Proposal:** a USB-C 5 V input powers all of OPX. With no cable, OPX is simply
-  absent, the bus switches stay open, and the console plays as usual.
+  absent, the bus switches stay open, and the console plays as usual with an
+  original controller. The leads are dead too then.
 - **[H]** Small loads might run from the console's 12 V pins, which would allow
   Bluetooth-only use without a second cable. That waits for the current
   measurements.

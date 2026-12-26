@@ -10,7 +10,7 @@ each function.
 | Emulator | State |
 |---|---|
 | ares, in NetCart Desktop | Works on the branch `claude/virtual-opx` of N64-NetCart |
-| Mupen64Plus | Works in a test build of the public libretro core. Not in NetCart Desktop's builds yet, because those need Orion's source |
+| Mupen64Plus | Works in NetCart Desktop's WebAssembly builds, threaded and not, and in a build of the public libretro core |
 | Orion | Not started |
 
 ## What it leaves out

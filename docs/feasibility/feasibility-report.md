@@ -122,6 +122,13 @@ finished board is designed. See the [risk assessment](risk-assessment.md).
 64-byte records could also travel over Joybus. A game using `libopx` would then
 not have to know which one is fitted.
 
+**A and C now go together (26 Dec 2026).** Games that do not know OPX read only the
+controller sockets, and those lines are not on the EXT port. Ashley wants such
+games to get a normal N64 controller from OPX, so the unit also needs a lead to
+each socket it plays as. It sends only what a standard controller sends; the
+modern data stays on the EXT port. See the
+[protocol, section 12](../protocol/opx-protocol.md#12-games-that-do-not-use-opx).
+
 ## 8. Next steps for review
 
 1. Approve the direction: EXT port, FPGA plus microcontroller plus radio module,
