@@ -10,6 +10,10 @@ It does not replace or speed up the console's processors, and it does not
 modify the console. A game that supports OPX still plays with a normal N64
 controller when OPX is absent.
 
+For every other game, commercial ones included, OPX itself acts as a normal N64
+controller, through a short lead to the controller socket. See
+[section 12 of the protocol](docs/protocol/opx-protocol.md#12-games-that-do-not-use-opx).
+
 **Status: specification 0.1 and a virtual device (26 Dec 2026).** The protocol is
 written down, and an emulated OPX that follows it works on a branch of NetCart
 Desktop. No hardware, firmware or library exists yet, and nothing here has been
