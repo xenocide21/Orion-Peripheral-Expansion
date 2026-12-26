@@ -251,6 +251,7 @@ The driver is in [sdk/libopx](../../sdk/libopx/README.md).
 | `opx_detect()` | True if OPX is there |
 | `opx_get_version()`, `opx_get_capabilities()` | VERSION, CAPS |
 | `opx_poll()` | Reads the snapshot, and keeps feedback from timing out |
+| `opx_poll_ahead()` | Optional: starts the read early, so that `opx_poll()` need not wait |
 | `opx_get_device_count()`, `opx_get_device_info()` | From the header and information records |
 | `opx_get_button()`, `opx_get_axis()`, `opx_get_device()` | From the last snapshot |
 | `opx_get_n64_port()` | The port a device also plays as (section 12) |

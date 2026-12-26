@@ -44,6 +44,10 @@ uint32_t opx_get_capabilities(void);    /* the CAPS register, 0 without OPX */
  * once per frame. It also keeps feedback running: OPX stops the motors by
  * itself when a game no longer calls. False if there is nothing new to use. */
 bool opx_poll(void);
+/* Optional: starts reading without waiting, and the next opx_poll() takes what
+ * this read. Call it a little before opx_poll(), for example when the picture
+ * is done, and OPX costs the game almost no time. */
+void opx_poll_ahead(void);
 
 int  opx_get_device_count(void);
 bool opx_connected(int slot);

@@ -1,7 +1,13 @@
 # Street Racer 64 as the reference game
 
-Findings from reading the source of version 0.23.0 (commit d07d274) [40]. The game
-has not been changed.
+Findings from reading the source of version 0.23.0 (commit d07d274) [40]. 
+**Update, 26 Dec 2026:** step 1 below and a first rumble are in the game's branch
+[claude/opx](https://github.com/xenocide21/Street-Racing-64/tree/claude/opx)
+(0.24.0-opx.1, `src/pads.c`), for gamepads. Measured with pretend controllers in
+both emulators: the same frame rate in all nine scenes of the game's benchmark,
+at most 0.2 ms more processor time per picture with OPX, none without. An online
+race against a copy without OPX works. Not tried with a real controller or on a
+console; wheels are not supported yet.
 
 ## It is closer than expected
 

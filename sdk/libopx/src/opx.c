@@ -8,6 +8,7 @@
 #define MISSES      30                                  /* bad reads in a row until OPX counts as gone */
 
 static bool present;
+static bool ahead;                                      /* a snapshot is on its way */
 static int misses;
 static opx_snapshot_t incoming __attribute__((aligned(16)));
 static opx_snapshot_t snap;
@@ -29,12 +30,11 @@ static void fetch(void* to, uint32_t offset, int size)
 {
     data_cache_hit_writeback_invalidate(to, size);
     dma_read_async(to, OPX_BASE + offset, size);
-    dma_wait();
 }
 
 static void forget(void)
 {
-    present = false; misses = 0; running = 0;
+    present = ahead = false; misses = 0; running = 0;
     memset(&snap, 0, sizeof snap);
     memset(info, 0, sizeof info);
 }
@@ -74,6 +74,7 @@ static void refresh_info(void)
     }
     if (!stale) return;
     fetch(info, OPX_AREA_INFO, sizeof info);
+    dma_wait();
     for (int s = 0; s < OPX_SLOTS; s++) {
         if (info[s].connection == info[s].connection_end && info[s].connection == snap.slot[s].connection
             && info[s].type == snap.slot[s].type) continue;
@@ -83,10 +84,19 @@ static void refresh_info(void)
     }
 }
 
+void opx_poll_ahead(void)
+{
+    if (!present || ahead) return;
+    fetch(&incoming, OPX_AREA_SNAPSHOT, sizeof incoming);
+    ahead = true;
+}
+
 bool opx_poll(void)
 {
     if (!present) return false;
-    fetch(&incoming, OPX_AREA_SNAPSHOT, sizeof incoming);
+    opx_poll_ahead();
+    dma_wait();
+    ahead = false;
     if (incoming.header.sequence != incoming.header.sequence_end) {
         if (++misses >= MISSES) forget();
         return false;
