@@ -243,14 +243,17 @@ sooner, and it shares its line with other hardware.
 
 ## 11. libopx
 
+The driver is in [sdk/libopx](../../sdk/libopx/README.md).
+
 | Function | Does |
 |---|---|
 | `opx_init()` / `opx_shutdown()` | Unlock and check / stop feedback and lock |
 | `opx_detect()` | True if OPX is there |
 | `opx_get_version()`, `opx_get_capabilities()` | VERSION, CAPS |
-| `opx_poll()` | Starts the snapshot DMA, or waits for it |
+| `opx_poll()` | Reads the snapshot, and keeps feedback from timing out |
 | `opx_get_device_count()`, `opx_get_device_info()` | From the header and information records |
-| `opx_get_button()`, `opx_get_axis()` | From the last snapshot |
+| `opx_get_button()`, `opx_get_axis()`, `opx_get_device()` | From the last snapshot |
+| `opx_get_n64_port()` | The port a device also plays as (section 12) |
 | `opx_get_pressure()` | A value, or "not supported" |
 | `opx_set_rumble()`, `opx_set_force_feedback()` | Fill the record and send it |
 

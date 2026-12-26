@@ -1,7 +1,7 @@
 /*
  * OPX test ROM: checks protocol 0.1 from the N64's side, then shows live what
- * the connected devices send. It talks to the registers directly, so that it
- * tests the device and not a library.
+ * the connected devices send. The checks talk to the registers directly, so that
+ * they test the device and not a library. The live part uses libopx.
  *
  * For automatic tests: if the device in slot 0 has "OPX SELFTEST" in its name,
  * the ROM reports to it over feedback: left trigger motor = 1000 x checks
@@ -12,10 +12,9 @@
  */
 #include <libdragon.h>
 #include <string.h>
-#include "opx_protocol.h"
+#include "opx.h"
 
 #define PI_STATUS   ((volatile uint32_t*)0xA4600010)
-#define PI_DOM2     ((volatile uint32_t*)0xA4600024)       /* latency, pulse width, page size, release */
 #define NETCART     0x1FE00000
 
 static uint32_t rd(uint32_t reg) { return io_read(OPX_BASE + reg); }
@@ -33,18 +32,11 @@ static void fetch(void* to, uint32_t offset, int size)
     dma_read_async(to, OPX_BASE + offset, size);
     dma_wait();
 }
-static void send(const void* from, uint32_t offset, int size)
-{
-    data_cache_hit_writeback((void*)from, size);
-    dma_write_raw_async(from, OPX_BASE + offset, size);
-    dma_wait();
-}
 static void unlock(void) { wr(OPX_REG_KEY, OPX_KEY_1); wr(OPX_REG_KEY, OPX_KEY_2); }
 static bool present(void) { return rd(OPX_REG_ID) == OPX_ID && rd(OPX_REG_ID_INV) == OPX_ID_INV; }
 
 static opx_snapshot_t snap __attribute__((aligned(16)));
 static opx_info_t info[OPX_SLOTS] __attribute__((aligned(16)));
-static opx_feedback_t feedback __attribute__((aligned(16)));
 
 static int passed, failed;
 static void check(bool ok, const char* what)
@@ -142,64 +134,56 @@ static void self_test(void)
 
 static void show(int s)
 {
-    const opx_info_t* d = &info[s];
-    const opx_record_t* r = &snap.slot[s];
+    const opx_info_t* d = opx_get_device_info(s);
+    const opx_record_t* r = opx_get_device(s);
     static const char* types[] = { "none", "gamepad", "wheel", "keyboard", "mouse", "flight", "other" };
-    printf("%d %.32s\n  %s, buttons %08lx, report %u\n", s + 1, d->name, d->type < 7 ? types[d->type] : "?", r->pad.buttons, r->report_count);
+    printf("%d %.32s\n  %s, buttons %08lx, report %u, N64 port %u\n", s + 1, d->name, d->type < 7 ? types[d->type] : "?", r->pad.buttons, r->report_count, opx_get_n64_port(s));
     if (d->type != OPX_TYPE_GAMEPAD && d->type != OPX_TYPE_WHEEL) return;
     printf("  L %6d %6d  R %6d %6d\n  triggers %5u %5u\n", r->pad.lx, r->pad.ly, r->pad.rx, r->pad.ry, r->pad.lt, r->pad.rt);
     if (d->axes & OPX_AXIS_STEER) printf("  steer %6d gas %5u brake %5u\n", r->pad.steer, r->pad.accel, r->pad.brake);
     if (!d->pressure) { printf("  pressure: not supported\n"); return; }
     printf("  pressure");
-    for (int i = 0; i < OPX_PRESSURE_COUNT; i++) if (d->pressure >> i & 1) printf(" %d", r->pad.pressure[i]); else printf(" -");
+    for (int i = 0; i < OPX_PRESSURE_COUNT; i++) {
+        int p = opx_get_pressure(s, i);
+        if (p != OPX_NOT_SUPPORTED) printf(" %d", p); else printf(" -");
+    }
     printf("\n");
 }
 
 int main(void)
 {
-    /* the bus timing of a save chip */
-    PI_DOM2[0] = 0x05; PI_DOM2[1] = 0x0C; PI_DOM2[2] = 0x0D; PI_DOM2[3] = 0x02;
     console_init();
     console_set_render_mode(RENDER_MANUAL);
     console_clear();
-    unlock();
-    bool found = present();
-    if (found) self_test();
+    if (opx_init()) { self_test(); opx_init(); }
     console_render();
     if (failed) wait_ms(3000);
 
-    uint32_t seen = 0xFFFFFFFF;
     while (1) {
         console_clear();
-        if (!found) {
+        if (!opx_detect()) {
             printf("OPX TEST\n\nNo OPX found.\n");
             console_render();
-            unlock(); found = present();
-            if (found) self_test();
+            if (opx_init()) { passed = failed = 0; self_test(); opx_init(); }
             continue;
         }
-        uint32_t v = rd(OPX_REG_VERSION), us = rd(OPX_REG_TIME);
-        fetch(&snap, OPX_AREA_SNAPSHOT, sizeof snap);
+        uint32_t v = opx_get_version(), us = rd(OPX_REG_TIME);
+        opx_poll();
         us = rd(OPX_REG_TIME) - us;
-        uint32_t now = 0;
-        for (int s = 0; s < OPX_SLOTS; s++) now = now * 31 + snap.slot[s].connection * 2 + (snap.header.connected >> s & 1);
-        if (now != seen) { fetch(info, OPX_AREA_INFO, sizeof info); seen = now; }
 
         printf("OPX TEST   protocol %lu.%lu  %s\n", v >> 24, v >> 16 & 0xFF, rd(OPX_REG_HARDWARE) ? "hardware" : "virtual");
         printf("checks: %d passed, %d failed   read %lu us\n\n", passed, failed, us);
         int shown = 0;
-        for (int s = 0; s < OPX_SLOTS && shown < 3; s++) if (snap.header.connected >> s & 1) { show(s); shown++; }
+        for (int s = 0; s < OPX_SLOTS && shown < 3; s++) if (opx_connected(s)) { show(s); shown++; }
         if (!shown) printf("Press a button on a controller.\n");
         else printf("\nThe right trigger is the motor.\n");
         console_render();
 
-        for (int s = 0; s < OPX_SLOTS; s++) {
-            if (!(snap.header.connected >> s & 1) || snap.slot[s].type != OPX_TYPE_GAMEPAD) continue;
-            memset(&feedback, 0, sizeof feedback);
-            feedback.large = feedback.small = snap.slot[s].pad.rt;
-            if (s == 0 && strstr(info[0].name, "OPX SELFTEST")) { feedback.trigger_left = passed * 1000; feedback.trigger_right = failed * 1000; }
-            send(&feedback, OPX_AREA_FEEDBACK + s * 64, sizeof feedback);
-            wr(OPX_REG_FEEDBACK_GO, 1u << s);
+        for (int s = opx_find_device(OPX_TYPE_GAMEPAD, 0); s >= 0; s = opx_find_device(OPX_TYPE_GAMEPAD, s + 1)) {
+            uint16_t motor = opx_get_axis(s, OPX_AXIS_RT);
+            opx_feedback_t f = { .large = motor, .small = motor };
+            if (s == 0 && strstr(opx_get_device_info(0)->name, "OPX SELFTEST")) { f.trigger_left = passed * 1000; f.trigger_right = failed * 1000; }
+            opx_set_force_feedback(s, &f);
         }
     }
 }

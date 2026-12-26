@@ -8,7 +8,7 @@ when a console and test equipment are available.
 | **1. Research** (done) | Is it feasible, and what is unknown? | Sources | The reports are reviewed and a direction is chosen |
 | **2. Specification** (0.1 written) | Protocol 0.1, register header, `libopx` interface | Phase 1 approved | A test keeps header and document equal; open questions answered or named |
 | **3. Virtual prototype** (done, on ares and Mupen64Plus) | OPX in ares and Mupen64Plus, with scripted input | Approval to branch NetCart Desktop | The test ROM passes on both cores; released NetCart games still pass |
-| **4. Diagnostic software** | `libopx` and a diagnostic ROM; real controllers through NetCart Desktop | Phase 3; a DualShock 3 or original Xbox pad | Every device, value and motor is visible on screen |
+| **4. Diagnostic software** (first `libopx` done) | `libopx` and a diagnostic ROM; real controllers through NetCart Desktop | Phase 3; a DualShock 3 or original Xbox pad | Every device, value and motor is visible on screen |
 | **5. Street Racer 64** | Progressive pedals, high-resolution steering, feedback | Phase 4; approval to change the game | Plays as before without OPX; races online with mixed players |
 | **6. Physical prototype** | Bench board, bus board, first connection | Port measured; connector solved | The conformance ROM passes on one console |
 | **7. Validation** | Latency, stability, several consoles and cartridges, NetCart alongside | Phase 6; a NetCart prototype | Every target in the feasibility report is measured |

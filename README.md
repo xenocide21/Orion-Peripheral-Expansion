@@ -16,7 +16,9 @@ controller, through a short lead to the controller socket. See
 
 **Status: specification 0.1 and a virtual device (26 Dec 2026).** The protocol is
 written down, and an emulated OPX that follows it works on a branch of NetCart
-Desktop. No hardware, firmware or library exists yet, and nothing here has been
+Desktop. So does the first driver for games, [libopx](sdk/libopx/README.md).
+Original Xbox controllers need [this setup](integrations/windows/README.md) on
+Windows. No hardware or firmware exists yet, and nothing here has been
 measured on a real console.
 
 ## What the research found
