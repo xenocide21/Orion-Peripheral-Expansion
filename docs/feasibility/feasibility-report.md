@@ -126,7 +126,7 @@ not have to know which one is fitted.
 
 1. Approve the direction: EXT port, FPGA plus microcontroller plus radio module,
    the 0x05xx region, polling by DMA.
-2. Phase 2: turn the [protocol draft](../protocol/opx-protocol-draft.md) into a
+2. Phase 2: turn the [protocol draft](../protocol/opx-protocol.md) into a
    specification.
 3. Phase 3: virtual OPX in ares and Mupen64Plus with scripted input. That needs
    approval, because it touches NetCart Desktop's code on a branch.

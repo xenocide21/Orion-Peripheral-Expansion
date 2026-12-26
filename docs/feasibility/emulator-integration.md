@@ -5,6 +5,9 @@ follows a path NetCart has already proven. It can start before any hardware
 exists. What limits it is the controller side: a browser can reach only part of
 what a desktop app can.
 
+**Since then:** the virtual device exists; see [emulator/](../../emulator/README.md).
+This report is kept as it was written in Phase 1.
+
 ## 1. Shape
 
 ```mermaid

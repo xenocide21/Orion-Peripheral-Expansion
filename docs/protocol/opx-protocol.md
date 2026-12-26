@@ -1,7 +1,14 @@
-# OPX protocol, draft 0
+# OPX protocol 0.1
 
-A preliminary proposal for review. **No address or offset here is final.** All of
-it is a design choice of this project unless marked otherwise.
+What a game sees of OPX: the contract between games, the device and emulators.
+Constants and structures for C are in
+[opx_protocol.h](../../sdk/libopx/include/opx_protocol.h). The virtual OPX in
+[emulator/](../../emulator/README.md) implements this version.
+
+**Status: 0.1, for trying out.** Until 1.0 anything may still change, and the
+base address stays open until it has been measured on a real console. No hardware
+exists yet. All of it is a design choice of this project unless marked otherwise.
+Section 13 lists what changed since the draft in Phase 1.
 
 ## 1. Principles
 
@@ -13,7 +20,7 @@ it is a design choice of this project unless marked otherwise.
 
 ## 2. Window
 
-One 64 KiB window. Working base for the emulator prototype: `0x05F0_0000`, for
+One 64 KiB window. Working base for the virtual device: `0x05F0_0000`, for
 the reasons in [NetCart coexistence](../architecture/netcart-coexistence.md#2-address-space).
 Software uses offsets from one `OPX_BASE` constant.
 
@@ -23,22 +30,30 @@ Software uses offsets from one `OPX_BASE` constant.
 | 0x0400 | 1 KiB | Snapshot: 32-byte header, then 8 device records of 64 bytes | DMA or read |
 | 0x0800 | 1 KiB | Device information: 8 records of 128 bytes | DMA or read |
 | 0x0C00 | 512 B | Feedback: 8 records of 64 bytes | DMA or write |
-| 0x1000 | 1 KiB | Event queue, optional | DMA or read |
-| Other | | Reserved. Reads return 0 | |
+| Other | | Reserved. Reads return 0, writes do nothing | |
+
+- The feedback area is write-only and reads 0. The snapshot and information
+  areas ignore writes. A write-only register reads 0.
+- A register takes effect when its second halfword arrives. A transfer that
+  brings only half a word changes nothing.
+- The address goes up during a transfer and stays inside the window.
 
 ## 3. Detection and locking
 
 After power-up, /RESET or /NMI, OPX is **locked**: it drives nothing and ignores
-everything except writes to KEY.
+everything except writes to KEY. Unlocking sets every register to its value after
+power-up and clears the feedback area. Devices that are plugged in stay so, and
+STATUS "devices changed" is set after a reset if there are any.
 
 1. Write `0x4F505831` ("OPX1"), then `0x554E4C4B` ("UNLK"), to KEY.
 2. Read ID and ID_INV. OPX is present if ID is `0x4F505831` and ID_INV is
    `0xB0AFA7CE`, its complement.
 3. Read VERSION. Go on only if the protocol's major number is known.
 
-With nothing there, the bus returns the low half of the address in both halves
-of the word, so neither value can appear by chance. Writing `0xFFFFFFFF` to KEY
-locks OPX again.
+The two keys must follow each other with no other write to OPX in between. With
+nothing there, the bus returns the low half of the address in both halves of the
+word, so neither value can appear by chance. Writing `0xFFFFFFFF` to KEY locks
+OPX again.
 
 ## 4. Registers
 
@@ -49,18 +64,18 @@ locks OPX again.
 | 0x08 | ID_INV | R | Complement of ID |
 | 0x0C | VERSION | R | [31:24] protocol major, [23:16] minor, [15:0] firmware build |
 | 0x10 | HARDWARE | R | [31:16] board type (0 = virtual), [15:0] board revision |
-| 0x14 | CAPS | R | bit0 interrupt, bit1 event queue, bit2 Bluetooth, bit3 rumble, bit4 force feedback, bit5 adaptive triggers, [15:8] number of device slots |
-| 0x18 | STATUS | R | bit0 ready, bit1 devices changed, bit2 error, bit3 pairing, bit4 event queue overflowed |
-| 0x1C | CONTROL | W | bit0 soft reset, bit1 clear "devices changed", bit2 clear error, bit3 stop all feedback, bit4 start pairing, bit5 stop pairing |
+| 0x14 | CAPS | R | bit0 interrupt, bit1 event queue, bit2 Bluetooth, bit3 rumble, bit4 force feedback, bit5 adaptive triggers, [15:8] number of device slots. Bit1, the event queue, is always 0 in this version |
+| 0x18 | STATUS | R | bit0 ready, bit1 devices changed, bit2 error, bit3 pairing |
+| 0x1C | CONTROL | W | bit0 reset: registers and feedback as after unlock, bit1 clear "devices changed", bit2 clear error, bit3 stop all feedback, bit4 start pairing, bit5 stop pairing |
 | 0x20 | DEVICES | R | [7:0] one bit per connected slot, [15:8] count |
-| 0x24 | SEQUENCE | R | Number of the newest snapshot |
-| 0x28 | TIME | R | Free-running microseconds |
-| 0x2C | ERROR | R | Last error code |
-| 0x30 | IRQ_ENABLE | W | bit0 devices changed, bit1 new snapshot, bit2 event. All 0 after unlock |
+| 0x24 | SEQUENCE | R | Number of the newest snapshot. It may already be past the one being read |
+| 0x28 | TIME | R | Free-running microseconds, wraps after 71 minutes |
+| 0x2C | ERROR | R | Last error: 0 none, 1 feedback for an empty slot, 2 a device OPX does not support, 3 a device failed, 4 too little power, 5 internal |
+| 0x30 | IRQ_ENABLE | W | bit0 devices changed, bit1 new snapshot. All 0 after unlock, and without effect if CAPS has no interrupt |
 | 0x34 | IRQ_STATUS | R | Pending causes |
 | 0x38 | IRQ_ACK | W | Write 1 to clear a cause |
 | 0x3C | FEEDBACK_GO | W | One bit per slot: use that slot's feedback record now |
-| 0x40 | FEEDBACK_TIMEOUT | W | Milliseconds without FEEDBACK_GO until motors stop. 250 after unlock, 1,000 at most, never off |
+| 0x40 | FEEDBACK_TIMEOUT | W | Milliseconds without FEEDBACK_GO until motors stop. 250 after unlock. 0 means 250, and more than 1,000 means 1,000: it cannot be turned off |
 
 ## 5. Snapshot
 
@@ -68,7 +83,8 @@ Reading offset 0x0400 as the **first address of a transfer** picks the newest
 complete snapshot and holds it until 0x0400 is addressed again. The FPGA keeps
 three buffers: one held for the N64, the newest complete one, and one being
 filled. A transfer split at a page boundary
-sends a new address, but not 0x0400, so it stays in the same snapshot.
+sends a new address, but not 0x0400, so it stays in the same snapshot. Before
+the first read of 0x0400 after power-up the area holds zeros.
 
 Because one address cycle decides, the first word and the rest must come from
 one DMA, or from CPU reads that start at 0x0400.
@@ -80,12 +96,12 @@ one DMA, or from CPU reads that start at 0x0400.
 | 0 | u32 | Sequence number |
 | 4 | u32 | Time it was taken, in µs (compare with TIME) |
 | 8 | u8 | Connected slots, one bit each |
-| 9 | u8 | Slots with a new report since the last snapshot |
-| 10 | u16 | Copy of STATUS |
+| 9 | u8 | Reserved, 0 |
+| 10 | u16 | Low half of STATUS when the snapshot was taken |
 | 12 | | Reserved, 0 |
 | 28 | u32 | Sequence number again. If it differs from the first, discard |
 
-**Gamepad or wheel record, 64 bytes**
+**Gamepad, wheel or flight stick record, 64 bytes**
 
 | Offset | Type | Field |
 |---|---|---|
@@ -102,13 +118,18 @@ one DMA, or from CPU reads that start at 0x0400.
 | 32 | u8 x 12 | Pressure, in the order of section 6 |
 | 44 | s16 x 6 | Gyro X, Y, Z and acceleration X, Y, Z |
 | 56 | u32 | Time of the device's last report, in µs |
-| 60 | u16 | Number of the device's last report |
+| 60 | u16 | Number of the device's last report. The same as last time: nothing new. 0: connected, but no report yet |
 | 62 | u16 | Reserved, 0 |
 
-- **Keyboard:** bytes 4 to 35 are a 256-bit map of HID key codes.
+- **Keyboard:** bytes 4 to 35 are a 256-bit map of HID key codes. Code `c` is bit
+  `c & 7` of byte `4 + c / 8`.
 - **Mouse:** buttons at 4; at 8, 12 and 16, running totals of X, Y and wheel as
   s32. The game subtracts the last values it saw, so no movement is lost.
-- **Extended devices** (HOTAS and similar) may later use two slots.
+- **Other** (type 6), for devices OPX has no layout for: buttons at 4 and up to
+  twelve axes as s16 from 8, both in the device's own order. The game has to let
+  the player assign them.
+- Bytes 0 to 3 and 56 to 63 mean the same in every record. Bytes a type does not
+  use are 0.
 
 The N64 may read only as much as it needs. A game for one player reads 96 bytes.
 
@@ -135,6 +156,9 @@ Buttons are named by position, so that a game need not know the brand.
 
 Pressure indices 10 and 11 are reserved.
 
+An axis that a device does not have reads 0. A trigger that is only on or off is
+a button, not an axis.
+
 **Honesty rule.** The device information holds a pressure mask with one bit per
 index, set only when the controller reports a real value there. For every other
 index the pressure byte is 0, even while the button is held. `libopx` returns
@@ -145,20 +169,24 @@ index the pressure byte is 0, even while the button is held. `libopx` returns
 | Offset | Type | Field |
 |---|---|---|
 | 0 | u8 | Type, as in the snapshot |
-| 1 | u8 | Connection: 0 USB, 1 Bluetooth Classic, 2 Bluetooth LE, 3 virtual |
+| 1 | u8 | Link: 0 USB, 1 Bluetooth Classic, 2 Bluetooth LE, 3 virtual |
 | 2 | u16 | Connection count |
 | 4 | u16 x 2 | USB vendor and product number |
 | 8 | u32 | Buttons it has |
-| 12 | u16 | Analog axes it has: left X, left Y, right X, right Y, left trigger, right trigger, steering, accelerator, brake, clutch, handbrake, H-pattern shifter |
+| 12 | u16 | Analog axes it has, from bit 0: left X, left Y, right X, right Y, left trigger, right trigger, steering, accelerator, brake, clutch, handbrake, H-pattern shifter. For type 6: one bit per axis |
 | 14 | u16 | **Pressure mask** |
-| 16 | u8 | Real bits of pressure resolution |
-| 17 | u8 | Real bits of steering or stick resolution |
-| 18 | u16 | Feedback it accepts: large motor, small motor, trigger motors, constant force, spring, damper, friction, adaptive triggers, light |
+| 16 | u8 | Real bits of pressure resolution, 0 if unknown |
+| 17 | u8 | Real bits of steering or stick resolution, 0 if unknown |
+| 18 | u16 | Feedback it accepts, from bit 0: large motor, small motor, trigger motors, constant force, spring, damper, friction, adaptive triggers, periodic effect |
 | 20 | u16 | Steering range in degrees, 0 if unknown |
-| 22 | u16 | Measured time between reports, in 0.1 ms |
+| 22 | u16 | Measured time between reports, in 0.1 ms, 0 if unknown |
 | 24 | | Reserved, 0 |
 | 64 | char x 32 | Name, padded with zeros |
 | 96 | | Reserved, 0 |
+| 126 | u16 | Connection count again |
+
+This area has no latch. If the two connection counts differ, the device was
+changed during the read: read again. An empty slot reads 0 everywhere.
 
 "Real bits" keeps a game from treating an 8-bit stick, scaled to 16 bits, as
 high resolution.
@@ -179,7 +207,8 @@ high resolution.
 | 30 | | Reserved, write 0 |
 
 Write the record, then set the slot's bit in FEEDBACK_GO. OPX takes the whole
-record at that moment. Fields the device cannot do are ignored.
+record at that moment. Fields the device cannot do are ignored. For an empty slot
+nothing happens but error 1; the other slots in the same write still take theirs.
 
 The game sends targets at its own pace. The microcontroller refreshes the device
 and computes springs and vibration, so 30 or 60 updates a second from the N64
@@ -195,10 +224,11 @@ wheel pulling.
 DMA costs 14 µs for one device. An interrupt would not make a 60 Hz game react
 sooner, and it shares its line with other hardware.
 
-- **Interrupt, optional:** for hot-plugging, or for reading input at an exact
-  time. Off by default; the handler reads IRQ_STATUS and writes IRQ_ACK.
-- **Event queue, optional, second version:** short presses between two frames,
-  with timestamps, for keyboards and rhythm games. Not needed for driving.
+- **Interrupt, optional (CAPS bit0):** for hot-plugging, or for reading input at
+  an exact time. Off by default; the handler reads IRQ_STATUS and writes IRQ_ACK.
+- **Event queue, later (CAPS bit1):** short presses between two frames, with
+  timestamps, for keyboards and rhythm games. Not needed for driving, so it is
+  not in this version. 0x1000 to 0x13FF are kept free for it.
 
 ## 10. Versions
 
@@ -233,9 +263,26 @@ sooner, and it shares its line with other hardware.
 
 ## 12. Open questions
 
-1. The final base address (Phase 7, once measured).
-2. Are 8 slots enough with a wheel, pedals and a shifter as separate devices?
-   Should OPX be able to merge them into one record?
-3. Which player is which? Proposal: slots are in the order of connection, and the
-   game assigns players.
-4. The adaptive trigger modes, after trying a DualSense.
+1. The final base address, once it has been measured on a console.
+2. The adaptive trigger modes, after trying a DualSense.
+3. Whether a wheel's effects need more than the fields in section 8, after trying
+   a wheel.
+
+Settled for this version, and open to change after use:
+
+- **Slots.** Eight. A wheel, pedals and a shifter that are separate USB devices
+  take a slot each. OPX does not merge them, because it cannot know which belong
+  together; a game or `libopx` can.
+- **Which player is which.** OPX fills the lowest free slot. Slots are not
+  players: the game assigns those.
+
+## 13. Changes since the draft
+
+| Change | Why |
+|---|---|
+| The header's "slots with a new report" is gone | OPX takes a snapshot about every millisecond and a game reads one every 16 ms or more, so the bits would nearly always describe the wrong interval. The report number in each record answers the question |
+| The connection count is repeated at the end of a device information record | That area has no latch, so a game could read half of one device and half of the next |
+| The event queue is left out | Nothing needs it yet |
+| "Light" is out of the feedback list, "periodic effect" is in | The record had no field for a light, and had fields for the periodic effect that no bit announced |
+| Record type 6 has a layout | Controllers OPX does not know would have had none |
+| Error codes, limits and what each write does in odd cases are written down | Two implementations have to agree on them |

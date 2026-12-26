@@ -10,8 +10,10 @@ It does not replace or speed up the console's processors, and it does not
 modify the console. A game that supports OPX still plays with a normal N64
 controller when OPX is absent.
 
-**Status: Phase 1, research (26 Dec 2026).** No hardware, firmware, library or
-emulator device exists yet. Nothing here has been measured on a real console.
+**Status: specification 0.1 and a virtual device (26 Dec 2026).** The protocol is
+written down, and an emulated OPX that follows it works on a branch of NetCart
+Desktop. No hardware, firmware or library exists yet, and nothing here has been
+measured on a real console.
 
 ## What the research found
 
@@ -38,13 +40,15 @@ emulator device exists yet. Nothing here has been measured on a real console.
 | 2 | Technical feasibility report | [docs/feasibility/feasibility-report.md](docs/feasibility/feasibility-report.md) |
 | 3 | Expansion-port technical reference | [docs/electrical/expansion-port-reference.md](docs/electrical/expansion-port-reference.md) |
 | 4 | Preliminary hardware architecture | [docs/architecture/hardware-architecture.md](docs/architecture/hardware-architecture.md) |
-| 5 | Preliminary protocol proposal | [docs/protocol/opx-protocol-draft.md](docs/protocol/opx-protocol-draft.md) |
+| 5 | Protocol specification 0.1 | [docs/protocol/opx-protocol.md](docs/protocol/opx-protocol.md), as C: [opx_protocol.h](sdk/libopx/include/opx_protocol.h) |
 | 6 | Emulator integration feasibility | [docs/feasibility/emulator-integration.md](docs/feasibility/emulator-integration.md) |
 | 7 | NetCart coexistence analysis | [docs/architecture/netcart-coexistence.md](docs/architecture/netcart-coexistence.md) |
 | 8 | Hardware component comparison | [docs/research/component-comparison.md](docs/research/component-comparison.md) |
 | 9 | Technical risk assessment | [docs/feasibility/risk-assessment.md](docs/feasibility/risk-assessment.md) |
 | 10 | Development roadmap | [ROADMAP.md](ROADMAP.md) |
 | 11 | Bibliography | [docs/research/bibliography.md](docs/research/bibliography.md) |
+| + | Virtual OPX | [emulator/README.md](emulator/README.md) |
+| + | Tests and the test ROM | [tests/README.md](tests/README.md) |
 | + | Controllers and other peripherals | [docs/research/peripherals.md](docs/research/peripherals.md) |
 | + | Street Racer 64 as reference game | [integrations/street-racer-64/README.md](integrations/street-racer-64/README.md) |
 
@@ -61,7 +65,8 @@ Numbers in square brackets, such as [3], refer to the
 
 ## Folders
 
-`docs/` holds the research. `tools/` holds the timing model. The other folders
+`docs/` holds the research and the specification, `emulator/` the virtual device,
+`tests/` the checks and the test ROM, `tools/` the timing model. The other folders
 contain only a note on what will go there and in which phase, so that nothing
 looks finished that is not.
 
