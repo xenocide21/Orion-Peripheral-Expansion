@@ -14,9 +14,8 @@ For every other game, commercial ones included, OPX itself acts as a normal N64
 controller, through a short lead to the controller socket. See
 [section 12 of the protocol](docs/protocol/opx-protocol.md#12-games-that-do-not-use-opx).
 
-**Status: specification 0.1 and a virtual device (26 Dec 2026).** The protocol is
-written down, and an emulated OPX that follows it works on a branch of NetCart
-Desktop. So does the first driver for games, [libopx](sdk/libopx/README.md).
+**Status: specification 0.2 and a virtual device (26 Dec 2026).** The protocol is
+written down, and an emulated OPX that follows it works in NetCart Desktop 0.4. So does the first driver for games, [libopx](sdk/libopx/README.md).
 Original Xbox controllers need [this setup](integrations/windows/README.md) on
 Windows. No hardware or firmware exists yet, and nothing here has been
 measured on a real console.
@@ -46,13 +45,14 @@ measured on a real console.
 | 2 | Technical feasibility report | [docs/feasibility/feasibility-report.md](docs/feasibility/feasibility-report.md) |
 | 3 | Expansion-port technical reference | [docs/electrical/expansion-port-reference.md](docs/electrical/expansion-port-reference.md) |
 | 4 | Preliminary hardware architecture | [docs/architecture/hardware-architecture.md](docs/architecture/hardware-architecture.md) |
-| 5 | Protocol specification 0.1 | [docs/protocol/opx-protocol.md](docs/protocol/opx-protocol.md), as C: [opx_protocol.h](sdk/libopx/include/opx_protocol.h) |
+| 5 | Protocol specification 0.2 | [docs/protocol/opx-protocol.md](docs/protocol/opx-protocol.md), as C: [opx_protocol.h](sdk/libopx/include/opx_protocol.h) |
 | 6 | Emulator integration feasibility | [docs/feasibility/emulator-integration.md](docs/feasibility/emulator-integration.md) |
 | 7 | NetCart coexistence analysis | [docs/architecture/netcart-coexistence.md](docs/architecture/netcart-coexistence.md) |
 | 8 | Hardware component comparison | [docs/research/component-comparison.md](docs/research/component-comparison.md) |
 | 9 | Technical risk assessment | [docs/feasibility/risk-assessment.md](docs/feasibility/risk-assessment.md) |
 | 10 | Development roadmap | [ROADMAP.md](ROADMAP.md) |
 | 11 | Bibliography | [docs/research/bibliography.md](docs/research/bibliography.md) |
+| + | **Controllers OPX knows, and which have pressure-sensitive buttons** | [docs/controllers.md](docs/controllers.md) |
 | + | Virtual OPX | [emulator/README.md](emulator/README.md) |
 | + | Tests and the test ROM | [tests/README.md](tests/README.md) |
 | + | Controllers and other peripherals | [docs/research/peripherals.md](docs/research/peripherals.md) |
@@ -71,7 +71,8 @@ Numbers in square brackets, such as [3], refer to the
 
 ## Folders
 
-`docs/` holds the research and the specification, `emulator/` the virtual device,
+`docs/` holds the research and the specification, `controllers/` the list of
+known controllers, `emulator/` the virtual device,
 `tests/` the checks and the test ROM, `tools/` the timing model. The other folders
 contain only a note on what will go there and in which phase, so that nothing
 looks finished that is not.

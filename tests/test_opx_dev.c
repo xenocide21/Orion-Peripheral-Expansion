@@ -1,5 +1,5 @@
 /*
- * The virtual OPX keeps to protocol 0.1. Talks to it over its bus functions
+ * The virtual OPX keeps to protocol 0.2. Talks to it over its bus functions
  * only, as an emulator would.
  *
  *   cc -std=c11 -Isdk/libopx/include -Iemulator tests/test_opx_dev.c emulator/opx_dev.c -o /tmp/t && /tmp/t
@@ -72,14 +72,14 @@ int main(void)
     /* a pad with pressure on South and Up only */
     opx_info_t pad = { .type = OPX_TYPE_GAMEPAD, .link = OPX_CONN_VIRTUAL, .vendor = 0x1234, .product = 0x5678,
         .buttons = 0xF, .axes = OPX_AXIS_LX | OPX_AXIS_RT, .pressure = 1 << OPX_PRESSURE_SOUTH | 1 << OPX_PRESSURE_UP,
-        .pressure_bits = 8, .feedback = OPX_FB_LARGE, .port = 3, .name = "TEST PAD" };
+        .pressure_bits = 8, .feedback = OPX_FB_LARGE, .port = 3, .family = OPX_FAMILY_PLAYSTATION, .model = OPX_MODEL_PS3, .name = "TEST PAD" };
     opx_dev_time(&d, 5000);
     opx_dev_connect(&d, 2, &pad); opx_dev_publish(&d);
     CHECK(rd(OPX_REG_DEVICES) == 0x104);
     CHECK(rd(OPX_REG_STATUS) == (OPX_STATUS_READY | OPX_STATUS_CHANGED));
     wr(OPX_REG_CONTROL, OPX_CONTROL_ACK_CHANGED); CHECK(rd(OPX_REG_STATUS) == OPX_STATUS_READY);
     dma(c, OPX_AREA_INFO + 2 * 128, 128, 0x1000);
-    CHECK(c[0] == 1 && c[1] == 3 && c[3] == 1 && w(c + 4) == 0x12345678 && c[11] == 0xF && c[127] == 1 && c[15] == 0x41 && c[24] == 3 && c[25] == 0);
+    CHECK(c[0] == 1 && c[1] == 3 && c[3] == 1 && w(c + 4) == 0x12345678 && c[11] == 0xF && c[127] == 1 && c[15] == 0x41 && c[24] == 3 && c[25] == 2 && c[26] == 2 && c[27] == 3 && c[28] == 0);
     CHECK(!memcmp(c + 64, "TEST PAD\0", 9));
 
     opx_record_t r = { .pad = { .buttons = OPX_BTN_SOUTH | OPX_BTN_EAST, .lx = -2, .rt = 0x8001, .pressure = { 200, 255, 0, 0, 0, 0, 7, 9, 0, 0, 1, 1 } } };

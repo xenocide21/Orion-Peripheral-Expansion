@@ -2,7 +2,7 @@
 
 `opx_dev.c` and `opx_dev.h` are OPX as the N64 sees it: lock, registers,
 snapshots, device information and feedback of
-[protocol 0.1](../docs/protocol/opx-protocol.md), in plain C with no
+[protocol 0.2](../docs/protocol/opx-protocol.md), in plain C with no
 dependencies. An emulator passes on addresses and 16-bit reads and writes; the
 program around it puts controllers in and takes rumble out. The header explains
 each function.

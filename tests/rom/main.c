@@ -1,5 +1,5 @@
 /*
- * OPX test ROM: checks protocol 0.1 from the N64's side, then shows live what
+ * OPX test ROM: checks protocol 0.2 from the N64's side, then shows live what
  * the connected devices send. The checks talk to the registers directly, so that
  * they test the device and not a library. The live part uses libopx.
  *
@@ -101,6 +101,21 @@ static void self_test(void)
         if (info[s].type != OPX_TYPE_GAMEPAD && info[s].type != OPX_TYPE_WHEEL) continue;
         for (int i = 0; i < 12; i++) honest &= info[s].pressure >> i & 1 || snap.slot[s].pad.pressure[i] == 0;
     }
+    bool asked = opx_missing(OPX_SLOTS, &(opx_need_t){0}) == OPX_MISSING_DEVICE, named = true;
+    for (int s = 0; s < OPX_SLOTS; s++) {
+        const opx_info_t* d = opx_get_device_info(s);
+        if (!d) { asked &= opx_missing(s, &(opx_need_t){0}) == OPX_MISSING_DEVICE; continue; }
+        const uint16_t mine[] = { 0xFFFE, d->model, 0 }, other[] = { 0xFFFE, 0 };
+        opx_need_t all = { .type = d->type, .family = d->family, .axes = d->axes, .buttons = d->buttons, .pressure = d->pressure, .feedback = d->feedback,
+                           .models = d->model ? mine : NULL };
+        opx_need_t more = { .axes = ~d->axes, .buttons = ~d->buttons, .pressure = ~d->pressure, .models = other };
+        asked &= opx_missing(s, &all) == 0 && opx_find(&all, s) == s
+              && opx_missing(s, &more) == (OPX_MISSING_AXES | OPX_MISSING_BUTTONS | OPX_MISSING_PRESSURE | OPX_MISSING_MODEL);
+        for (int b = 0; b < 32; b++) named &= opx_button_name(s, 1u << b)[0] != 0;
+        named &= d->family <= OPX_FAMILY_NINTENDO && (!d->model || d->family);
+    }
+    check(asked, "what a game asks for");
+    check(named, "button names");
     check(same, "information matches the snapshot");
     check(honest, "no pressure outside the mask");
 
@@ -139,7 +154,9 @@ static void show(int s)
     static const char* types[] = { "none", "gamepad", "wheel", "keyboard", "mouse", "flight", "other" };
     printf("%d %.32s\n  %s, buttons %08lx, report %u, N64 port %u\n", s + 1, d->name, d->type < 7 ? types[d->type] : "?", r->pad.buttons, r->report_count, opx_get_n64_port(s));
     if (d->type != OPX_TYPE_GAMEPAD && d->type != OPX_TYPE_WHEEL) return;
-    printf("  L %6d %6d  R %6d %6d\n  triggers %5u %5u\n", r->pad.lx, r->pad.ly, r->pad.rx, r->pad.ry, r->pad.lt, r->pad.rt);
+    printf("  model %04x, %04x:%04x, pressed:", d->model, d->vendor, d->product);
+    for (int b = 0; b < 18; b++) if (opx_get_button(s, 1u << b)) printf(" %s", opx_button_name(s, 1u << b));
+    printf("\n  L %6d %6d  R %6d %6d\n  triggers %5u %5u\n", r->pad.lx, r->pad.ly, r->pad.rx, r->pad.ry, r->pad.lt, r->pad.rt);
     if (d->axes & OPX_AXIS_STEER) printf("  steer %6d gas %5u brake %5u\n", r->pad.steer, r->pad.accel, r->pad.brake);
     if (!d->pressure) { printf("  pressure: not supported\n"); return; }
     printf("  pressure");

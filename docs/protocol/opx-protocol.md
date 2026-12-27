@@ -1,14 +1,14 @@
-# OPX protocol 0.1
+# OPX protocol 0.2
 
 What a game sees of OPX: the contract between games, the device and emulators.
 Constants and structures for C are in
 [opx_protocol.h](../../sdk/libopx/include/opx_protocol.h). The virtual OPX in
 [emulator/](../../emulator/README.md) implements this version.
 
-**Status: 0.1, for trying out.** Until 1.0 anything may still change, and the
+**Status: 0.2, for trying out.** Until 1.0 anything may still change, and the
 base address stays open until it has been measured on a real console. No hardware
 exists yet. All of it is a design choice of this project unless marked otherwise.
-Section 14 lists what changed since the draft in Phase 1.
+Section 14 lists what changed.
 
 ## 1. Principles
 
@@ -182,13 +182,21 @@ index the pressure byte is 0, even while the button is held. `libopx` returns
 | 20 | u16 | Steering range in degrees, 0 if unknown |
 | 22 | u16 | Measured time between reports, in 0.1 ms, 0 if unknown |
 | 24 | u8 | N64 controller port this device also plays as (section 12): 1 to 4, or 0 for none |
-| 25 | | Reserved, 0 |
+| 25 | u8 | Button labels: 0 unknown, 1 Xbox, 2 PlayStation, 3 Nintendo |
+| 26 | u16 | Model: which controller it is, or behaves as; 0 if unknown. The numbers are in [controllers.md](../controllers.md) |
+| 28 | | Reserved, 0 |
 | 64 | char x 32 | Name, padded with zeros |
 | 96 | | Reserved, 0 |
 | 126 | u16 | Connection count again |
 
 This area has no latch. If the two connection counts differ, the device was
 changed during the read: read again. An empty slot reads 0 everywhere.
+
+**The model is for names and for games that ask for one controller.** It never
+says what a controller can do: buttons, axes, pressure and feedback are the
+fields above, filled in from the device itself. A pad of another brand carries
+the model it behaves as and keeps its own name. When OPX cannot tell, the model
+is 0; it does not guess. The labels can be known without the model.
 
 "Real bits" keeps a game from treating an 8-bit stick, scaled to 16 bits, as
 high resolution.
@@ -256,6 +264,9 @@ The driver is in [sdk/libopx](../../sdk/libopx/README.md).
 | `opx_get_button()`, `opx_get_axis()`, `opx_get_device()` | From the last snapshot |
 | `opx_get_n64_port()` | The port a device also plays as (section 12) |
 | `opx_get_pressure()` | A value, or "not supported" |
+| `opx_get_model()`, `opx_get_family()` | Which controller, and whose button labels |
+| `opx_button_name()` | "A", "CROSS" or "RB", as printed on this controller |
+| `opx_missing()`, `opx_find()` | Whether a controller has what the game asks for, and what is missing |
 | `opx_set_rumble()`, `opx_set_force_feedback()` | Fill the record and send it |
 
 - Plain C with a small bus layer: one for libdragon, others later.
@@ -266,6 +277,19 @@ The driver is in [sdk/libopx](../../sdk/libopx/README.md).
   always get raw values.
 - A helper that fills a libdragon `joypad_inputs_t` from OPX would let a game
   support ordinary pads with almost no change.
+
+### Games that require something
+
+OPX is an extra unless the developer decides otherwise. A game may insist on OPX,
+on abilities (a second stick, more buttons, measured pressure) or on certain
+models. `opx_need_t` states it, `opx_find()` finds a controller that has it, and
+`opx_missing()` says what to tell the player. [controllers.md](../controllers.md#what-a-game-can-ask-for)
+has examples.
+
+- Ask for abilities, not models, wherever that is enough. Controllers that OPX
+  does not recognize, and ones that do not exist yet, then work too.
+- A game that requires OPX must say so on the screen when there is none. Without
+  OPX it still starts on every console, with the controller in the socket.
 
 ## 12. Games that do not use OPX
 
@@ -335,7 +359,12 @@ Settled for this version, and open to change after use:
 - **Which player is which.** OPX fills the lowest free slot. Slots are not
   players: the game assigns those.
 
-## 14. Changes since the draft
+## 14. Changes
+
+**0.2:** bytes 25 to 27 of the device information: button labels and model. They
+were reserved and 0, so 0.1 games and devices work with 0.2 ones.
+
+**0.1, since the draft:**
 
 | Change | Why |
 |---|---|
