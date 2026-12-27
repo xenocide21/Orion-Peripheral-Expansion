@@ -15,7 +15,7 @@ controller, through a short lead to the controller socket. See
 [section 12 of the protocol](docs/protocol/opx-protocol.md#12-games-that-do-not-use-opx).
 
 **Status: specification 0.2 and a virtual device (26 Dec 2026).** The protocol is
-written down, and an emulated OPX that follows it works in NetCart Desktop 0.4. So does the first driver for games, [libopx](sdk/libopx/README.md).
+written down, and an emulated OPX that follows it works in NetCart Desktop 0.5. So does the first driver for games, [libopx](sdk/libopx/README.md).
 Original Xbox controllers need [this setup](integrations/windows/README.md) on
 Windows. No hardware or firmware exists yet, and nothing here has been
 measured on a real console.

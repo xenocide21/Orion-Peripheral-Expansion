@@ -3,8 +3,8 @@
 The virtual OPX runs in NetCart Desktop, part of
 [N64-NetCart](https://github.com/xenocide21/N64-NetCart). `desktop/README.md`
 there says how to use it. `opx_dev.c`, `opx_dev.h`, `opx_protocol.h` and the
-[controller list](../../controllers) there are copies of the files here. Protocol
-0.2 is on the branch `claude/controllers` until its next release.
+[controller list](../../controllers) there are copies of the files here.
+Protocol 0.2 is in NetCart Desktop from version 0.5.0 on.
 
 The other way round, these are copies from there, for anyone who wants to
 connect OPX to another emulator:
